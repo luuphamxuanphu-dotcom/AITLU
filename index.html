@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HydroLab AI mô phỏng</title>
+<meta name="description" content="Bản mô phỏng tương tác của HydroLab AI: thí nghiệm dòng chảy qua đập tràn thực dụng mặt cắt hình cong không chân không (Creager–Ofitserov) trong máng thủy lực, có mô hình 3D xoay được với dòng nước chuyển động theo thời gian, thanh trượt nhập thông số, kiểm tra dữ liệu, biểu đồ quan hệ Q–H và so sánh với số đo. Kèm phòng thí nghiệm có hotspot thiết bị, luồng trợ lý giải thích kết quả, bộ test kiểm chứng và phân tích tiến độ dự án 9 giai đoạn dạng biểu đồ Gantt.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#06182a);--ink:light-dark(#0b2236,#e6f1fa);--mute:light-dark(#4b6275,#9db4c6);
+--deep:light-dark(#0a3a5c,#041222);--panel:light-dark(#eef6fb,#0c2438);--line:light-dark(#c9dbe7,#1f3d55);
+--water:#2d8fd5;--water2:#7cc4f0;--acc:#ff5a36;--ok:#138a5b;--warn:#c27a00;--bad:#d1293d;--conc:light-dark(#b9b4aa,#6e6a62)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(26px,3.4vw,40px);font-weight:800}
+h2{font-size:clamp(24px,3vw,34px);font-weight:800}
+h3{font-size:18px;font-weight:700}
+p{margin:0 0 .8em;max-width:70ch}
+.top{background:var(--deep);color:#fff;padding-bottom:20px}
+.top p{color:#cfe4f3}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding-top:14px}
+nav a{flex:none;color:#fff;text-decoration:none;border:1px solid #ffffff44;border-radius:99px;padding:8px 14px;font-size:14px}
+nav a:hover,nav a:focus-visible{background:#ffffff22}
+.sim{background:var(--deep);color:#fff;padding-top:0}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{background:linear-gradient(#0f4a73,#0b3555);border-radius:14px;overflow:hidden;position:relative;align-self:start}
+.stage svg{display:block;width:100%;height:auto}
+.ctl{background:#0e3150;border-radius:14px;padding:18px}
+.ctl label{display:block;font-size:14px;color:#cfe4f3;margin-top:12px}
+.row{display:flex;gap:10px;align-items:center}
+.row input[type=range]{flex:1;accent-color:var(--water2);height:44px}
+.row input[type=text]{width:6.5em;font:16px inherit;font-family:inherit;padding:8px;border-radius:8px;border:1px solid #3b6383;background:#082339;color:#fff}
+.row input.err{border-color:var(--acc);background:#3a1420}
+.unit{width:2.6em;color:#9ec3dd;font-size:14px}
+.msg{font-size:14px;margin-top:4px;color:#ffb3a1;min-height:0}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.res div{background:#082339;border-radius:10px;padding:10px 12px}
+.res b{display:block;font-size:24px;font-weight:800;line-height:1.1}
+.res small{color:#9ec3dd;font-size:13px}
+.res .main{grid-column:1/-1;background:var(--acc);color:#fff}
+.res .main small{color:#fff}
+.res .main b{font-size:34px}
+.warns{margin-top:12px;font-size:14px}
+.warns div{padding:8px 10px;border-radius:8px;margin-top:6px;background:#3d2a05;color:#ffd58a}
+.warns div.e{background:#3a1420;color:#ffb3a1}
+.warns div.g{background:#0a3a2a;color:#9fe5c4}
+.note{font-size:13px;color:#9ec3dd;margin-top:10px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--water);color:#fff;cursor:pointer;font-weight:600}
+button.ghost{background:transparent;border:1px solid currentColor;color:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible,.hs:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.hs{cursor:pointer}
+.hs circle.p{fill:var(--acc);stroke:#fff;stroke-width:2}
+.hs text{fill:#fff;font-size:13px;font-weight:600}
+.eq{position:absolute;left:12px;right:12px;bottom:12px;background:#fff;color:#0b2236;border-radius:12px;padding:14px 16px;box-shadow:0 8px 30px #0006;display:none;max-width:460px}
+.eq.on{display:block}
+.eq button{position:absolute;right:8px;top:8px;background:#e3eef6;color:#0b2236;min-height:36px;padding:0 10px}
+.eq p{font-size:15px;margin:.3em 0}
+.flow{stroke-dasharray:6 10;animation:f 1.2s linear infinite}
+@keyframes f{to{stroke-dashoffset:-32}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.card{background:var(--panel);border-radius:14px;padding:18px}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.v3{position:relative;background:#06182a;border-radius:14px;overflow:hidden;height:clamp(340px,56vw,560px);touch-action:none}
+.v3 canvas{display:block;width:100%!important;height:100%!important}
+.v3 .hud{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;pointer-events:none;color:#fff;font-size:14px}
+.v3 .hud b{font-size:20px}
+.v3 .msg3{position:absolute;inset:0;display:grid;place-items:center;color:#cfe4f3;text-align:center;padding:20px}
+.k3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 18px;margin-top:12px}@media(max-width:800px){.k3{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.k3{grid-template-columns:minmax(0,1fr)}}
+.k3 label{display:block;color:#cfe4f3;font-size:14px}.k3 label b{color:#fff}.k3 input{width:100%;accent-color:var(--water2);height:40px}
+.bar3{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.bar3 button{background:#0e3150}
+.bar3 button[aria-pressed=true]{background:var(--water)}
+.bar3 label{color:#cfe4f3;font-size:14px;display:flex;gap:8px;align-items:center}
+.bar3 select{font:16px inherit;font-family:inherit;min-height:44px;border-radius:10px;background:#082339;color:#fff;border:1px solid #3b6383;padding:0 10px}
+#chart{width:100%;height:320px;display:block}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td input{width:5.5em;font:16px inherit;font-family:inherit;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.scroll{overflow-x:auto}
+.small{font-size:13px;color:var(--mute)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.steps span{padding:6px 10px;border-radius:99px;background:var(--line);font-size:13px;transition:background .3s}
+.steps span.on{background:var(--water);color:#fff}
+.steps span.done{background:var(--ok);color:#fff}
+#ans{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;min-height:120px}
+#ans p{font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:var(--panel);color:var(--ink);border:1px solid var(--line);font-weight:500;font-size:14px}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--bad);font-weight:700}
+.gantt{font-size:14px}
+.g{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:8px;align-items:center;padding:3px 0}
+@media(max-width:600px){.g{grid-template-columns:minmax(0,1fr)}}
+.track{position:relative;height:22px;background:var(--panel);border-radius:4px}
+.bar{position:absolute;top:3px;bottom:3px;border-radius:4px;background:var(--water)}
+.bar.p0{background:var(--acc)}
+.today{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.ph{font-weight:700;margin-top:12px;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0 22px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis div{background:var(--panel);border-radius:12px;padding:14px}
+.kpis b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.kpis .a b{color:var(--acc)}
+.dl{display:grid;gap:6px}
+.dl div{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--panel)}
+.tag{font-size:13px;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.t-late{background:#ffd9d2;color:#8a1c0b}.t-now{background:#d6ecfb;color:#0a3a5c}.t-next{background:var(--line);color:var(--ink)}
+.pri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:800px){.pri{grid-template-columns:minmax(0,1fr)}}
+.pri ul{margin:6px 0 0;padding-left:1.1em}
+.pri li{margin:3px 0}
+.pri .c0{border-top:4px solid var(--acc)}.pri .c1{border-top:4px solid var(--water)}.pri .c2{border-top:4px solid var(--conc)}
+.risk li{margin:6px 0}
+footer{background:var(--deep);color:#cfe4f3;font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top">
+  <div class="in">
+    <h1>HydroLab AI: đập tràn thực dụng mặt cắt cong không chân không</h1>
+    <p>Bản mẫu Simulation Engine dựng theo tài liệu "Mô tả công việc Technical Lead", mặt cắt đập theo Hình 4-11. Nhập thông số, hệ thống kiểm tra dữ liệu, tính lưu lượng và vẽ biểu đồ; bấm vào các chấm cam để xem thông tin thiết bị.</p>
+    <nav class="scroll" aria-label="Mục">
+      <a href="#ba-chieu">Mô hình 3D</a><a href="#mo-phong">Mặt cắt 2D</a><a href="#bieu-do">Biểu đồ Q–H</a><a href="#tro-ly">Trợ lý giải thích</a><a href="#kiem-thu">Kiểm thử</a><a href="#phan-tich">Phân tích tài liệu</a><a href="#tien-do">Tiến độ</a>
+    </nav>
+  </div>
+</header>
+
+<section class="band sim" id="ba-chieu" style="padding-top:0">
+  <div class="in">
+    <h2>Mô hình 3D theo thời gian thực</h2>
+    <p style="color:#cfe4f3">Máng, đập Creager–Ofitserov và dòng nước dựng theo thông số bạn chọn. Kéo chuột hoặc vuốt để xoay, cuộn hoặc chụm hai ngón để phóng to. Kéo các thanh thông số ngay dưới mô hình để thấy mặt cắt đập, mực nước và dòng chảy thay đổi tức thì. Các hạt nước chạy với vận tốc thật tại từng mặt cắt, v = q/h, nhân với hệ số chậm lại chọn bên dưới.</p>
+    <div class="v3" id="v3"><div class="hud"><span><b id="h3q">–</b><br>lưu lượng</span><span style="text-align:right"><b id="h3t">0,0 s</b><br>thời gian mô phỏng</span></div><div class="msg3" id="msg3">Đang tải thư viện 3D…</div></div>
+    <div class="k3" id="k3"></div>
+    <div class="bar3">
+      <button type="button" data-view="persp" aria-pressed="true">Phối cảnh</button>
+      <button type="button" data-view="side" aria-pressed="false">Mặt bên</button>
+      <button type="button" data-view="up" aria-pressed="false">Từ thượng lưu</button>
+      <button type="button" data-view="down" aria-pressed="false">Từ hạ lưu</button>
+      <button type="button" data-view="top" aria-pressed="false">Từ trên xuống</button>
+      <button type="button" id="play3">Tạm dừng</button>
+      <label for="spd3">Tốc độ <select id="spd3"><option value="0.1">0,1×</option><option value="0.25" selected>0,25×</option><option value="0.5">0,5×</option><option value="1">1× thời gian thật</option></select></label>
+    </div>
+  </div>
+</section>
+
+<section class="band sim" id="mo-phong" style="padding-top:0">
+  <div class="in grid">
+    <div class="stage">
+      <svg id="lab" viewBox="0 0 800 400" role="img" aria-label="Mặt cắt dọc máng thí nghiệm với đập tràn thực dụng mặt cắt cong"></svg>
+      <div class="eq" id="eq" role="dialog" aria-live="polite"><button type="button" id="eqx" aria-label="Đóng">Đóng</button><h3 id="eqt"></h3><div id="eqb"></div></div>
+    </div>
+    <div class="ctl">
+      <h3>Thông số đầu vào</h3>
+      <div id="inputs"></div>
+      <div class="res" id="res"></div>
+      <div class="warns" id="warns"></div>
+      <div class="btns">
+        <button type="button" id="reset" class="ghost">Về giá trị mặc định</button>
+        <button type="button" id="addpt">Ghi điểm vào bảng đo</button>
+      </div>
+      <p class="note">Công thức đập tràn thực dụng: Q = m·b·√(2g)·H<sub>0</sub><sup>1,5</sup>, với H<sub>0</sub> = H + v<sub>0</sub>²/2g (lặp đến hội tụ). Mặt cắt vẽ theo bảng tọa độ Creager–Ofitserov, co giãn theo cột nước thiết kế H<sub>tk</sub>. Hệ số m ≈ 0,48–0,49 với mặt cắt không chân không làm việc gần H<sub>tk</sub>. Đây là công thức giáo trình tham khảo, Bộ môn cần xác nhận; giá trị mặc định là giả định.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="bieu-do">
+  <div class="in">
+    <h2>Lưu lượng tăng theo H₀ mũ 1,5</h2>
+    <p>Đường liền là Q có kể vận tốc tới gần (H₀), đường đứt là Q chỉ tính theo H, chấm cam là điểm đang chọn, chấm xanh là số đo trong bảng. Sai số mỗi điểm đo được tính ngay trong bảng (mục 4.4 và 4.5).</p>
+    <div class="two">
+      <div class="card"><svg id="chart" aria-label="Biểu đồ Q theo H"></svg></div>
+      <div class="card">
+        <h3>Bảng số đo</h3>
+        <p class="small">Dữ liệu mẫu giả định để minh họa, không phải số đo của TLU. Sửa trực tiếp ô H và Q đo, hoặc xóa đi để nhập số thật.</p>
+        <div class="scroll"><table class="stack" id="meas"><thead><tr><th>H (m)</th><th>Q đo (l/s)</th><th>Q tính (l/s)</th><th>Sai số</th><th></th></tr></thead><tbody></tbody></table></div>
+        <div class="btns"><button type="button" id="clr" class="ghost">Xóa bảng</button><button type="button" id="fit" class="ghost">Hiệu chỉnh C theo số đo</button></div>
+        <p class="small" id="fitmsg"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="tro-ly" style="background:var(--panel)">
+  <div class="in two">
+    <div>
+      <h2>AI không tự tính, AI giải thích kết quả</h2>
+      <p>Tài liệu (mục 5.4 và 6.3) yêu cầu: AI nhận yêu cầu, Backend gọi Simulation Engine, rồi AI chỉ giải thích con số đã tính. Khung bên phải mô phỏng đúng luồng này bằng quy tắc cố định, chưa nối Gemini API thật.</p>
+      <div class="steps" id="steps"><span>Sinh viên hỏi</span><span>AI nhận diện ý định</span><span>Backend gọi hàm tính</span><span>Simulation trả kết quả</span><span>AI giải thích + dẫn nguồn</span></div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div id="ans" aria-live="polite"><p class="small">Chọn một câu hỏi bên trái.</p></div>
+  </div>
+</section>
+
+<section class="band" id="kiem-thu">
+  <div class="in">
+    <h2>Bộ test kiểm chứng chạy ngay trên trang</h2>
+    <p>Theo mục 4.3 và 4.5: dữ liệu chuẩn, giá trị biên và dữ liệu không hợp lệ (chữ, ô trống, số âm, ngoài giới hạn). Mỗi lần mở trang bộ test chạy lại.</p>
+    <div class="scroll"><table class="stack" id="tests"><thead><tr><th>Trường hợp</th><th>Đầu vào</th><th>Kỳ vọng</th><th>Kết quả chương trình</th><th>Đạt</th></tr></thead><tbody></tbody></table></div>
+    <p class="small" id="tsum"></p>
+  </div>
+</section>
+
+<section class="band" id="phan-tich" style="background:var(--panel)">
+  <div class="in">
+    <h2>Tài liệu là kế hoạch 6 tuần cho một người, phạm vi rất rộng</h2>
+    <p>Tài liệu mô tả công việc của Technical Lead (sinh viên CNTT năm 2) cho HydroLab AI, từ 09/12/2026 đến 23/01/2027: 3 module, 9 giai đoạn, 24 đầu việc, 8 mốc bàn giao. Điểm mạnh là phân rõ trách nhiệm chuyên môn và ưu tiên P0/P1/P2; điểm yếu là khối lượng dồn cho một người và Simulation phụ thuộc vào việc Bộ môn chọn thí nghiệm.</p>
+    <div class="kpis">
+      <div><b>3</b>module: VR Lab, Simulation, AI</div>
+      <div><b>24</b>đầu việc IT01–IT24</div>
+      <div><b>8</b>mốc bàn giao quản trị</div>
+      <div class="a"><b id="dleft">–</b>ngày đến chung kết 23/01</div>
+    </div>
+    <div class="two">
+      <div>
+        <h3>Ba module và luồng dữ liệu</h3>
+        <p><b>VR Lab</b> tận dụng dữ liệu scan sẵn có: teleport, hotspot thiết bị, giao diện trong kính. <b>Simulation Engine</b> viết bằng Python/NumPy thành các hàm độc lập, có kiểm tra đầu vào và bộ test. <b>AI Learning Assistant</b> dùng Gemini API + RAG (Chroma hoặc pgvector), trả lời có trích nguồn, biết từ chối, và gọi Simulation qua Function Calling. Ba phần nối với nhau qua Backend FastAPI.</p>
+        <h3>Ai chịu trách nhiệm nội dung</h3>
+        <p>Công thức thủy lực và kiểm chứng khoa học thuộc Research Assistant + giảng viên; quy trình do Bộ môn xác nhận; trải nghiệm do Marketing; phạm vi do Project Lead. CNTT chỉ xây dựng và tích hợp. Đây là ranh giới quan trọng nhất của tài liệu.</p>
+      </div>
+      <div>
+        <h3>Rủi ro chính</h3>
+        <ul class="risk">
+          <li><b>Phụ thuộc đầu vào:</b> Giai đoạn 4 không thể bắt đầu đúng nếu chưa có công thức, giới hạn và số đo đối chiếu từ Bộ môn.</li>
+          <li><b>Chồng lấn 22/12–07/01:</b> Simulation, Gemini, RAG, AI Assistant và Function Calling chạy song song, rơi vào kỳ nghỉ lễ và Tết dương lịch.</li>
+          <li><b>Hiệu năng VR:</b> mô hình scan nặng có thể gây tụt khung hình; ba kính có thể khác model.</li>
+          <li><b>Kiểm thử AI:</b> cần khoảng 50 câu hỏi và người duyệt chuyên môn, thường bị dồn vào cuối.</li>
+          <li><b>Mạng ngày thi:</b> cần phương án offline cho Gemini và Backend (mục 8.1).</li>
+        </ul>
+      </div>
+    </div>
+    <h3 style="margin-top:18px">Mức ưu tiên kỹ thuật</h3>
+    <div class="pri">
+      <div class="card c0"><b>P0 bắt buộc</b><ul><li>VR lab chạy trên kính</li><li>Tương tác với thiết bị</li><li>Một thí nghiệm có mô phỏng tính toán</li><li>Kết quả và biểu đồ chính xác</li><li>AI hỏi đáp dựa trên tài liệu</li><li>AI giải thích kết quả mô phỏng</li><li>Demo trọn vẹn từ đầu đến cuối</li></ul></div>
+      <div class="card c1"><b>P1 nên có</b><ul><li>Lưu lịch sử học tập</li><li>Nhiều dạng biểu đồ</li><li>Quiz kiểm tra kiến thức</li><li>Trích dẫn tài liệu rõ ràng</li><li>Giao diện tối ưu hơn</li><li>Bảng thống kê kết quả</li></ul></div>
+      <div class="card c2"><b>P2 để sau cuộc thi</b><ul><li>Avatar AI 3D, giọng nói thời gian thực</li><li>Nhiều thí nghiệm cùng lúc</li><li>Mô phỏng CFD phức tạp</li><li>Hệ thống quản lý học tập đầy đủ</li><li>Multi-agent AI, bản mobile riêng</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="tien-do">
+  <div class="in">
+    <h2>Lịch 24 đầu việc so với hôm nay</h2>
+    <p>Thanh cam là việc thuộc lõi P0 (Simulation, AI giải thích, tích hợp, demo). Vạch đen là ngày hôm nay. Lịch là lịch mục tiêu theo tài liệu; các việc có thể dịch theo ngày Bộ môn bàn giao tài liệu chuyên môn.</p>
+    <div class="gantt" id="gantt"></div>
+    <h3 style="margin-top:24px">8 mốc bàn giao</h3>
+    <div class="dl" id="dls"></div>
+    <p class="small" style="margin-top:10px">Mỗi mốc cần bằng chứng: link repository, video, bản build, tài liệu, kết quả test hoặc demo trực tiếp. Feature Freeze ngày 12/01.</p>
+  </div>
+</section>
+
+<footer class="band"><div class="in">Nguồn: tài liệu "CNTT – Bản mô tả công việc Technical Lead – HydroLab AI". Công thức và số liệu mặc định trên trang là ví dụ minh họa, chưa được Bộ môn xác nhận.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(x,d=2)=>Number(x).toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+/* ---------- Simulation Engine (JS port of the doc's Python example) ---------- */
+const PARAMS=[
+ {k:'b',name:'Chiều rộng máng b',unit:'m',min:0.05,max:1.0,step:0.01,def:0.30},
+ {k:'P',name:'Chiều cao đập P',unit:'m',min:0.05,max:0.40,step:0.01,def:0.20},
+ {k:'Hd',name:'Cột nước thiết kế H_tk (định hình mặt cắt)',unit:'m',min:0.03,max:0.25,step:0.005,def:0.10},
+ {k:'H',name:'Cột nước thượng lưu H',unit:'m',min:0.005,max:0.25,step:0.001,def:0.08},
+ {k:'hh',name:'Mực nước hạ lưu h_h',unit:'m',min:0.0,max:0.6,step:0.005,def:0.04},
+ {k:'C',name:'Hệ số lưu lượng m',unit:'',min:0.40,max:0.52,step:0.005,def:0.49}
+];
+/* Creager–Ofitserov profile, x/H_tk, y/H_tk measured down from crest; vertical upstream face at x=0 */
+const CO=[[0,.126],[.1,.036],[.2,.007],[.3,0],[.4,.007],[.6,.06],[.8,.147],[1,.256],[1.2,.393],[1.4,.565],[1.7,.873],[2,1.235],[2.5,1.96],[3,2.824],[3.5,3.818],[4,4.93]];
+function profile(Hd,P){ // returns [[x,y]] in m, y below crest, until y=P
+  const out=[];for(let i=0;i<CO.length;i++){const [x,y]=CO[i];if(y*Hd>=P){const [x0,y0]=CO[i-1];const t=(P/Hd-y0)/(y-y0);out.push([(x0+t*(x-x0))*Hd,P]);return out}out.push([x*Hd,y*Hd])}
+  let [x,y]=CO[CO.length-1];const sl=(CO[CO.length-1][1]-CO[CO.length-2][1])/(CO[CO.length-1][0]-CO[CO.length-2][0]);
+  out.push([(x+(P/Hd-y)/sl)*Hd,P]);return out;
+}
+function validate(raw){
+  const v={},errs={};
+  for(const p of PARAMS){
+    const s=raw[p.k];
+    if(s===undefined||String(s).trim()===''){errs[p.k]='Thiếu thông số bắt buộc.';continue}
+    const n=Number(String(s).replace(',','.'));
+    if(!Number.isFinite(n)){errs[p.k]='Phải nhập số, không nhập chữ.';continue}
+    if(n<0){errs[p.k]='Không được âm.';continue}
+    if(p.k!=='hh'&&n===0){errs[p.k]='Phải lớn hơn 0.';continue}
+    if(n<p.min||n>p.max){errs[p.k]=`Ngoài giới hạn ${fmt(p.min,p.min<0.01?3:2)}–${fmt(p.max)} ${p.unit}.`;continue}
+    v[p.k]=n;
+  }
+  return {v,errs,ok:!Object.keys(errs).length};
+}
+/* free-flow practical weir, total head given: Q = m·b·√(2g)·H0^1.5 */
+function calculateDischarge(width,head,coefficient,gravity=9.81){
+  if(width<=0||head<=0) throw new Error('Input must be positive');
+  const q=coefficient*width*Math.sqrt(2*gravity)*head**1.5;
+  return {theoretical_discharge:q/coefficient,actual_discharge:q};
+}
+function withApproach(b,H,m,P,g=9.81){ // iterate H0 = H + v0²/2g
+  let H0=H,Q=0;for(let i=0;i<60;i++){Q=calculateDischarge(b,H0,m,g).actual_discharge;const v0=Q/(b*(P+H));const n=H+v0*v0/(2*g);if(Math.abs(n-H0)<1e-12){H0=n;break}H0=n}
+  return {Q,H0,v0:Q/(b*(P+H))};
+}
+function simulate(v){
+  const g=9.81,base=calculateDischarge(v.b,v.H,v.C);
+  const {Q,H0,v0}=withApproach(v.b,v.H,v.C,v.P);
+  const ratio=v.H/v.Hd, phi=0.95, E0=v.P+H0;
+  let hc=0.001;for(let i=0;i<100;i++)hc=Q/(v.b*phi*Math.sqrt(2*g*Math.max(E0-hc,1e-6)));
+  const vc=Q/(v.b*hc), Frc=vc/Math.sqrt(g*hc), hc2=hc/2*(Math.sqrt(1+8*Frc*Frc)-1);
+  const sub=(v.hh-v.P)/v.H;
+  const w=[];
+  if(ratio>1.33) w.push(['e',`H/H_tk = ${fmt(ratio)} > 1,33: cột nước vượt xa cột nước thiết kế, áp suất trên mặt đập có thể âm (chân không), mặt cắt không còn làm việc như loại không chân không.`]);
+  else if(ratio>1) w.push(['w',`H/H_tk = ${fmt(ratio)} > 1: bắt đầu xuất hiện áp suất âm nhỏ trên mặt đập, m tăng nhẹ; cần kiểm tra điều kiện không chân không.`]);
+  else if(ratio<0.5) w.push(['w',`H/H_tk = ${fmt(ratio)} < 0,5: làm việc xa cột nước thiết kế, hệ số m thực tế nhỏ hơn giá trị thiết kế (khoảng 0,42–0,46).`]);
+  if(v.P/v.H<0.3) w.push(['w',`P/H = ${fmt(v.P/v.H)} nhỏ: vận tốc tới gần lớn, ảnh hưởng của v₀ đáng kể.`]);
+  if(sub>0) w.push(['e',`Mực hạ lưu cao hơn đỉnh đập ${fmt(sub*100,0)}% cột nước: chảy ngập, cần nhân hệ số ngập σ_n; công thức chảy tự do không còn đúng.`]);
+  else if(v.hh>hc2) w.push(['w',`Mực hạ lưu ${fmt(v.hh,3)} m > độ sâu liên hiệp h_c″ = ${fmt(hc2,3)} m: nước nhảy ngập ở chân đập.`]);
+  else if(v.hh<hc2) w.push(['w',`Mực hạ lưu ${fmt(v.hh,3)} m < h_c″ = ${fmt(hc2,3)} m: nước nhảy phóng xa, cần bể tiêu năng.`]);
+  if(!w.some(x=>x[0]==='e')&&ratio<=1&&ratio>=0.5) w.unshift(['g','Chảy tự do, H ≤ H_tk: mặt cắt làm việc đúng chế độ không chân không.']);
+  return {...base,Q,H0,v0,ratio,sub,hc,vc,Frc,hc2,w};
+}
+
+/* ---------- state ---------- */
+const KEY='hydrolab-sim-v2';
+let raw={},meas=[],had=false;
+const sample=()=>[0.03,0.045,0.06,0.075,0.09,0.105].map((H,i)=>({H,Q:+(calculateDischarge(0.30,H,0.48).actual_discharge*1000*(1+[0.02,-0.015,0.01,-0.02,0.012,-0.008][i])).toFixed(2)}));
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){had=true;raw=s.raw||{};meas=s.meas||sample()}}catch(e){}
+for(const p of PARAMS) if(raw[p.k]===undefined) raw[p.k]=String(p.def);
+if(!had) meas=sample();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({raw,meas}))}catch(e){}};
+let cur=null;
+
+/* ---------- inputs ---------- */
+$('#inputs').innerHTML=PARAMS.map(p=>`<label for="t-${p.k}">${p.name}${p.unit?` (${p.unit})`:' (không thứ nguyên)'}</label>
+<div class="row"><input type="range" id="r-${p.k}" min="${p.min}" max="${p.max}" step="${p.step}" aria-label="${p.name}"><input type="text" inputmode="decimal" id="t-${p.k}"><span class="unit">${p.unit}</span></div><div class="msg" id="m-${p.k}"></div>`).join('');
+function syncK3(){for(const p of PARAMS){const r=document.getElementById('k-'+p.k);if(!r)continue;const n=Number(String(raw[p.k]).replace(',','.'));if(Number.isFinite(n))r.value=n;document.getElementById('kv-'+p.k).textContent=Number.isFinite(n)?fmt(n,p.step<0.01?3:2)+(p.unit?' '+p.unit:''):'–'}}
+function syncInputs(){syncK3();for(const p of PARAMS){$('#t-'+p.k).value=raw[p.k];const n=Number(String(raw[p.k]).replace(',','.'));if(Number.isFinite(n))$('#r-'+p.k).value=n}}
+for(const p of PARAMS){
+  $('#r-'+p.k).addEventListener('input',e=>{raw[p.k]=e.target.value;$('#t-'+p.k).value=e.target.value;run()});
+  $('#t-'+p.k).addEventListener('input',e=>{raw[p.k]=e.target.value;const n=Number(e.target.value.replace(',','.'));if(Number.isFinite(n))$('#r-'+p.k).value=n;run()});
+}
+$('#k3').innerHTML=PARAMS.map(p=>`<label for="k-${p.k}">${p.name.replace(/ \(.*\)/,'')}: <b id="kv-${p.k}"></b><input type="range" id="k-${p.k}" min="${p.min}" max="${p.max}" step="${p.step}"></label>`).join('');
+for(const p of PARAMS)$('#k-'+p.k).addEventListener('input',e=>{raw[p.k]=e.target.value;$('#t-'+p.k).value=e.target.value;$('#r-'+p.k).value=e.target.value;run()});
+$('#reset').onclick=()=>{for(const p of PARAMS)raw[p.k]=String(p.def);syncInputs();run()};
+
+/* ---------- lab drawing ---------- */
+const EQUIP={
+ pump:{t:'Máy bơm',d:'Cấp nước tuần hoàn từ bể chứa lên đầu máng. Lưu lượng bơm quyết định cột nước H trước đập.',ex:'Thí nghiệm: đập tràn thực dụng mặt cắt cong'},
+ valve:{t:'Van điều chỉnh',d:'Điều tiết lưu lượng vào máng. Mở van nhiều hơn làm Q tăng, cột nước H dâng lên theo quan hệ Q ~ H^1,5.',ex:'Kéo thanh H để thấy tác dụng'},
+ flume:{t:'Máng thí nghiệm',d:'Máng kính hình chữ nhật, nơi đặt mô hình đập tràn. Thông số chính: chiều rộng b và độ dốc đáy.',ex:''},
+ gauge:{t:'Thước đo mực nước',d:'Kim đo đặt ở thượng lưu, cách đập khoảng 3–4 lần H, đọc cao độ mặt nước theo mét (m). H = cao độ mặt nước − cao độ đỉnh đập.',ex:''},
+ weir:{t:'Đập tràn thực dụng mặt cắt cong',d:'Mặt thượng lưu thẳng đứng, mặt đỉnh và hạ lưu cong theo đường mặt dưới của lưỡi nước tràn qua đập thành mỏng (tọa độ Creager–Ofitserov). Khi H ≤ H_tk, nước bám sát mặt đập với áp suất dương: không chân không.',ex:'Hệ số m thiết kế khoảng 0,48–0,49'}
+};
+function showEq(k){const e=EQUIP[k];$('#eqt').textContent=e.t;$('#eqb').innerHTML=`<p>${esc(e.d)}</p>${e.ex?`<p class="small">${esc(e.ex)}</p>`:''}<p class="small">Thông tin minh họa theo mục 3.3; danh mục thật lấy từ Research Assistant và Bộ môn.</p>`;$('#eq').classList.add('on')}
+$('#eqx').onclick=()=>$('#eq').classList.remove('on');
+function drawLab(v,r){
+  const W=800,floor=330,x0=150,x1=780;
+  const maxD=Math.max(0.5,v.P+v.H+0.06,v.hh+0.05), s=230/maxD;
+  const yC=floor-v.P*s, yU=floor-(v.P+v.H)*s;
+  const pr=profile(v.Hd,v.P);
+  const span=pr[pr.length-1][0];
+  const a=Math.min(400,x1-120-span*s);
+  const X=x=>a+x*s, Y=y=>yC+y*s;
+  const body=`M${a},${floor} L${a},${Y(0.126*v.Hd)} `+pr.map(([x,y])=>`L${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(' ')+` L${X(span)},${floor} Z`;
+  const toe=X(span);
+  // nappe: surface above profile, depth from energy, smoothed into upstream pool
+  const g=9.81,q=r.Q/v.b,E=v.P+r.H0;
+  const th=pr.filter(([x])=>x>=0.3*v.Hd-1e-9).map(([x,y])=>{let h=Math.max(r.hc,0.004);for(let i=0;i<40;i++)h=q/Math.sqrt(2*g*Math.max(E-(v.P-y)-h,1e-6));const ang=Math.atan2(y,x);return [x,y,Math.min(h,v.H)]});
+  const free=r.sub<=0;
+  const tail=Math.max(v.hh,r.hc), yT=floor-tail*s;
+  const sx=a-Math.max(40,1.2*v.H*s);
+  let surf=`M${x0},${yU} L${sx},${yU} C${a+5},${yU} ${X(0.25*v.Hd)},${Y(-th[0][2])} ${X(th[0][0])},${Y(th[0][1]-th[0][2])} `+th.slice(1).map(([x,y,h])=>`L${X(x).toFixed(1)},${(Y(y)-h*s).toFixed(1)}`).join(' ');
+  surf+=` L${toe},${floor-r.hc*s}`;
+  const water=surf+` L${toe},${floor} L${X(span)},${Y(v.P)} `+pr.slice().reverse().map(([x,y])=>`L${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(' ')+` L${a},${Y(0.126*v.Hd)} L${a},${floor} L${x0},${floor} Z`;
+  const gx=a-Math.max(60,3.5*v.H*s);
+  const cx=X(0.3*v.Hd);
+  const hs=(k,x,y,lab,dx=10)=>`<g class="hs" tabindex="0" role="button" data-k="${k}" aria-label="${lab}"><circle class="p" cx="${x}" cy="${y}" r="9"/><text x="${x+dx}" y="${y-12}">${lab}</text></g>`;
+  $('#lab').innerHTML=`
+  <defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc4f0"/><stop offset="1" stop-color="#1f6fae"/></linearGradient>
+  <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff22"/><stop offset="1" stop-color="#ffffff08"/></linearGradient>
+  <linearGradient id="cg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a9a49a"/><stop offset="1" stop-color="#8a857c"/></linearGradient></defs>
+  <rect x="0" y="${floor+18}" width="${W}" height="60" fill="#082a45"/>
+  <ellipse cx="465" cy="${floor+30}" rx="330" ry="8" fill="#0005"/>
+  <rect x="${x0}" y="40" width="${x1-x0}" height="${floor-40}" fill="url(#gl)" stroke="#9fd3f5" stroke-opacity=".5"/>
+  <path d="M${a},${yT} L${x1},${yT} L${x1},${floor} L${a},${floor} Z" fill="url(#wg)"/><path d="M${toe},${floor-r.hc*s} C${toe+25},${floor-r.hc*s} ${toe+30},${yT} ${toe+70},${yT} L${toe+70},${floor} L${toe},${floor} Z" fill="url(#wg)"/>
+  <path d="${water}" fill="url(#wg)"/>
+  <path d="${body}" fill="url(#cg)"/>
+  <path d="M${a},${Y(0.126*v.Hd)} `+pr.map(([x,y])=>`L${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(' ')+`" fill="none" stroke="#d6d1c6" stroke-width="2"/>
+  <path d="${surf}" fill="none" stroke="#e8f6ff" stroke-width="2.5" class="flow"/>
+  <rect x="${x0-6}" y="${floor}" width="${x1-x0+12}" height="18" fill="#5d7488"/><rect x="${x0-6}" y="${floor}" width="${x1-x0+12}" height="3" fill="#8aa2b6"/>
+  <rect x="28" y="${floor-56}" width="74" height="74" rx="10" fill="#2b5b82"/><rect x="28" y="${floor-56}" width="74" height="6" rx="3" fill="#4f86b2"/><circle cx="65" cy="${floor-19}" r="20" fill="#1b4466" stroke="#7fb3da" stroke-width="3"/>
+  <path d="M65,${floor-56} L65,110 L${x0+14},110 L${x0+14},${Math.min(yU+8,floor-10)}" fill="none" stroke="#9db7cc" stroke-width="10" stroke-linejoin="round"/>
+  <rect x="${(65+x0)/2-12}" y="96" width="24" height="28" rx="4" fill="#d9a400"/><rect x="${(65+x0)/2-2}" y="78" width="4" height="18" fill="#d9a400"/><rect x="${(65+x0)/2-14}" y="74" width="28" height="6" rx="3" fill="#d9a400"/>
+  <line x1="${gx}" y1="50" x2="${gx}" y2="${yU}" stroke="#ffffff" stroke-width="3"/><rect x="${gx-14}" y="40" width="28" height="14" rx="3" fill="#e8eef3"/><polygon points="${gx-5},${yU-8} ${gx+5},${yU-8} ${gx},${yU}" fill="#fff"/>
+  <polygon points="${gx+20},${yU-14} ${gx+34},${yU-14} ${gx+27},${yU-2}" fill="#ff8a1f"/>
+  <g font-size="13" fill="#fff" font-weight="600">
+   <line x1="${a-40}" y1="${yC}" x2="${cx+30}" y2="${yC}" stroke="#ffd58a" stroke-dasharray="4 4" opacity=".8"/>
+   <line x1="${a-22}" y1="${yC}" x2="${a-22}" y2="${yU}" stroke="#ffd58a" stroke-width="2"/><text x="${a-28}" y="${(yC+yU)/2+4}" text-anchor="end" fill="#ffd58a">H = ${fmt(v.H,3)} m</text>
+   <line x1="${a-8}" y1="${floor}" x2="${a-8}" y2="${yC}" stroke="#fff" stroke-dasharray="3 3"/><text x="${a-14}" y="${(floor+yC)/2+20}" text-anchor="end">P = ${fmt(v.P)} m</text>
+   <text x="${toe+70}" y="${yT-8}" fill="#e8f6ff">h_h = ${fmt(v.hh,3)} m</text>
+   <text x="${cx}" y="${yU-30}" text-anchor="middle" fill="#cfe4f3">H_tk = ${fmt(v.Hd,3)} m</text>
+  </g>
+  <text x="20" y="30" fill="#fff" font-size="15" font-weight="700">Q = ${fmt(r.Q*1000,2)} l/s</text>
+  <text x="${x1}" y="30" fill="#cfe4f3" font-size="13" text-anchor="end">mặt cắt dọc, cùng tỉ lệ ngang và đứng</text>
+  ${hs('pump',65,floor-19,'Máy bơm')}${hs('valve',(65+x0)/2,84,'Van')}${hs('gauge',gx,46,'Thước đo',12)}${hs('weir',X(span*0.55),Y(v.P*0.7),'Đập tràn',-70)}${hs('flume',x1-50,66,'Máng',-48)}`;
+  $('#lab').querySelectorAll('.hs').forEach(g=>{g.onclick=()=>showEq(g.dataset.k);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showEq(g.dataset.k)}}});
+}
+
+/* ---------- results ---------- */
+function run(){
+  const val=validate(raw);
+  for(const p of PARAMS){$('#m-'+p.k).textContent=val.errs[p.k]||'';$('#t-'+p.k).classList.toggle('err',!!val.errs[p.k])}
+  if(!val.ok){cur=null;$('#res').innerHTML=`<div class="main"><small>Chưa tính được</small><b>Kiểm tra lại dữ liệu</b></div>`;$('#warns').innerHTML=`<div class="e">Có ${Object.keys(val.errs).length} thông số không hợp lệ. Hệ thống không chạy mô phỏng với dữ liệu sai.</div>`;save();drawChart();return}
+  const v=val.v,r=simulate(v);cur={v,r};syncK3();
+  $('#res').innerHTML=`<div class="main"><small>Lưu lượng thực tế Q</small><b>${fmt(r.Q*1000,2)} l/s</b><small>${fmt(r.Q,5)} m³/s</small></div>
+  <div><small>Q chưa kể v₀ (dùng H)</small><b>${fmt(r.actual_discharge*1000,2)}</b><small>l/s</small></div>
+  <div><small>Cột nước toàn phần H₀</small><b>${fmt(r.H0*100,2)}</b><small>cm (v₀ = ${fmt(r.v0,3)} m/s)</small></div>
+  <div><small>Độ sâu co hẹp chân đập h_c</small><b>${fmt(r.hc*100,2)}</b><small>cm, v_c = ${fmt(r.vc,2)} m/s</small></div>
+  <div><small>Tỉ số H/H_tk</small><b>${fmt(r.ratio,2)}</b><small>không chân không khi ≤ 1</small></div>`;
+  $('#warns').innerHTML=r.w.map(([c,t])=>`<div class="${c==='e'?'e':c==='g'?'g':''}">${esc(t)}</div>`).join('');
+  drawLab(v,r);drawChart();renderMeas();save();if(window.__upd3d)window.__upd3d();
+}
+
+/* ---------- chart ---------- */
+const svg=$('#chart');
+function drawChart(){
+  const W=svg.clientWidth||600,Hh=svg.clientHeight||320,m={l:52,r:16,t:16,b:44};
+  const cs=getComputedStyle(document.body),ink=cs.color;
+  const b=cur?cur.v.b:0.3,C=cur?cur.v.C:0.9;
+  const hMax=Math.max(0.12,...meas.map(d=>+d.H||0),cur?cur.v.H*1.15:0);
+  const P=cur?cur.v.P:0.2;const f=(h,c)=>c===1?calculateDischarge(b,h,cur?cur.v.C:0.49).actual_discharge*1000:withApproach(b,h,c,P).Q*1000;
+  const qMax=Math.max(f(hMax,C),...meas.map(d=>+d.Q||0))*1.08;
+  const X=h=>m.l+h/hMax*(W-m.l-m.r),Y=q=>Hh-m.b-q/qMax*(Hh-m.t-m.b);
+  const pts=c=>Array.from({length:61},(_,i)=>{const h=hMax*i/60||1e-6;return `${X(h)},${Y(f(h,c))}`}).join(' ');
+  const ticks=(n,max)=>Array.from({length:n+1},(_,i)=>max*i/n);
+  let g='';
+  for(const t of ticks(5,qMax)) g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${ink}" stroke-opacity=".12"/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end" font-size="13" fill="${ink}" opacity=".7">${fmt(t,0)}</text>`;
+  for(const t of ticks(W<480?3:6,hMax)) g+=`<text x="${X(t)}" y="${Hh-m.b+18}" text-anchor="middle" font-size="13" fill="${ink}" opacity=".7">${fmt(t,2)}</text>`;
+  g+=`<text x="${(W+m.l)/2}" y="${Hh-6}" text-anchor="middle" font-size="13" fill="${ink}">Cột nước H (m)</text><text x="14" y="${m.t+4}" font-size="13" fill="${ink}" transform="rotate(-90 14 ${m.t+4})" text-anchor="end">Q (l/s)</text>`;
+  g+=`<polyline points="${pts(1)}" fill="none" stroke="#2d8fd5" stroke-width="2" stroke-dasharray="6 5"/><polyline points="${pts(C)}" fill="none" stroke="#2d8fd5" stroke-width="3"/>`;
+  const lh=hMax*0.62;
+  g+=`<text x="${X(lh)}" y="${Y(f(lh,1))-10}" font-size="13" fill="#2d8fd5" text-anchor="end">chưa kể v₀</text><text x="${X(lh)+8}" y="${Y(f(lh,C))+18}" font-size="13" fill="#2d8fd5">kể cả v₀, m = ${fmt(C,3)}</text>`;
+  for(const d of meas){if(+d.H>0&&+d.Q>=0)g+=`<circle cx="${X(+d.H)}" cy="${Y(+d.Q)}" r="5" fill="#138a5b" stroke="#fff" stroke-width="1.5"/>`}
+  if(cur) g+=`<circle cx="${X(cur.v.H)}" cy="${Y(cur.r.Q*1000)}" r="8" fill="#ff5a36" stroke="#fff" stroke-width="2"/><text x="${X(cur.v.H)-12}" y="${Y(cur.r.Q*1000)-12}" text-anchor="end" font-size="13" font-weight="700" fill="#ff5a36">${fmt(cur.r.Q*1000,2)} l/s</text>`;
+  svg.innerHTML=g;
+}
+const ro=new ResizeObserver(drawChart);ro.observe(svg);
+
+/* ---------- measurements ---------- */
+function renderMeas(){
+  const b=cur?cur.v.b:0.3,C=cur?cur.v.C:0.9;
+  $('#meas tbody').innerHTML=meas.map((d,i)=>{const h=+d.H,q=+d.Q;const ok=h>0&&Number.isFinite(q);const qc=ok?withApproach(b,h,C,cur?cur.v.P:0.2).Q*1000:NaN;const e=ok&&qc?(qc-q)/q*100:NaN;
+  return `<tr><td><input data-i="${i}" data-f="H" value="${esc(d.H)}" inputmode="decimal" aria-label="H điểm ${i+1}"></td><td><input data-i="${i}" data-f="Q" value="${esc(d.Q)}" inputmode="decimal" aria-label="Q đo điểm ${i+1}"></td><td>${ok?fmt(qc,2):'–'}</td><td style="color:${Math.abs(e)>5?'var(--bad)':'inherit'}">${Number.isFinite(e)?(e>0?'+':'')+fmt(e,1)+'%':'–'}</td><td><button type="button" class="ghost" data-del="${i}" aria-label="Xóa điểm ${i+1}" style="min-height:36px;padding:0 10px">Xóa</button></td></tr>`}).join('')||`<tr><td colspan="5" class="small">Chưa có số đo. Bấm "Ghi điểm vào bảng đo" hoặc nhập số đo thật.</td></tr>`;
+}
+$('#meas').addEventListener('change',e=>{const t=e.target;if(t.dataset.f){meas[+t.dataset.i][t.dataset.f]=t.value.replace(',','.');renderMeas();drawChart();save()}});
+$('#meas').addEventListener('click',e=>{const i=e.target.dataset.del;if(i!==undefined){meas.splice(+i,1);renderMeas();drawChart();save()}});
+$('#clr').onclick=()=>{meas=[];renderMeas();drawChart();save();$('#fitmsg').textContent=''};
+$('#addpt').onclick=()=>{if(!cur)return;meas.push({H:cur.v.H,Q:+(cur.r.Q*1000).toFixed(2)});meas.sort((a,b)=>a.H-b.H);renderMeas();drawChart();save()};
+$('#fit').onclick=()=>{const b=cur?cur.v.b:0.3;const ok=meas.filter(d=>+d.H>0&&+d.Q>0);if(!ok.length){$('#fitmsg').textContent='Cần ít nhất một số đo hợp lệ.';return}
+  let num=0,den=0;for(const d of ok){const t=withApproach(b,+d.H,cur?cur.v.C:0.49,cur?cur.v.P:0.2).Q*1000/(cur?cur.v.C:0.49);num+=t*+d.Q;den+=t*t}
+  const c=num/den;$('#fitmsg').textContent=`Hệ số m hiệu chỉnh theo bình phương tối thiểu từ ${ok.length} điểm: ${fmt(c,3)}. Đã áp dụng vào thanh m.`;raw.C=c.toFixed(3);syncInputs();run()};
+
+/* ---------- assistant (rule-based stand-in for Gemini + function calling) ---------- */
+const QS=[
+ ['q1','Với bộ thông số này, lưu lượng là bao nhiêu và tại sao?'],
+ ['q2','Nếu cột nước H tăng gấp đôi thì Q thay đổi thế nào?'],
+ ['q3','Kết quả này có tin được không?'],
+ ['q4','Thước đo mực nước dùng như thế nào?'],
+ ['q5','Kích thước bể tiêu năng sau đập là bao nhiêu?']
+];
+$('#chips').innerHTML=QS.map(([k,t])=>`<button type="button" data-q="${k}">${t}</button>`).join('');
+let timer=[];
+function ask(k){
+  timer.forEach(clearTimeout);timer=[];
+  const st=[...document.querySelectorAll('#steps span')];st.forEach(s=>s.className='');
+  const calc=k==='q1'||k==='q2'||k==='q3';
+  const order=calc?[0,1,2,3,4]:[0,1,4];
+  $('#ans').innerHTML='<p class="small">Đang xử lý…</p>';
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  order.forEach((i,n)=>timer.push(setTimeout(()=>{st.forEach((s,j)=>{if(s.classList.contains('on'))s.className='done'});st[i].className='on';if(n===order.length-1)timer.push(setTimeout(()=>{st[i].className='done';answer(k)},reduce?0:350))},reduce?0:n*380)));
+  st.forEach((s,j)=>{if(!order.includes(j))s.style.opacity=.35;else s.style.opacity=1});
+}
+function answer(k){
+  let h='';
+  if(k==='q4') h=`<p>Kim đo đặt ở thượng lưu, cách đập khoảng 3–4 lần H để mặt nước chưa bị hạ thấp. Đọc cao độ mặt nước rồi trừ cao độ đỉnh đập để có H, đơn vị mét.</p><p class="small">Nguồn: Bảng thiết bị (mục 3.3, minh họa). Cần tài liệu thiết bị thật từ Bộ môn để trả lời chính xác.</p>`;
+  else if(k==='q5') h=`<p>Tôi không tìm thấy phương pháp tính bể tiêu năng trong tài liệu đã được duyệt cho thí nghiệm này, nên không trả lời để tránh đưa ra số liệu sai. Tôi chỉ có thể cho biết độ sâu liên hiệp h_c″ mà Simulation Engine đã tính.</p><p class="small">Đây là cơ chế từ chối khi tài liệu không đủ căn cứ (mục 5.3 và 5.5).</p>`;
+  else if(!cur) h=`<p>Thiếu hoặc sai thông số đầu vào. Hãy sửa các ô báo đỏ ở phần mô phỏng rồi hỏi lại. AI không tự đoán thông số (mục 6.3).</p>`;
+  else{
+    const {v,r}=cur;
+    const call=`<p class="small">Function call: practical_weir_discharge(width=${v.b}, head=${v.H}, m=${v.C}, weir_height=${v.P}) → Q = ${fmt(r.Q,5)} m³/s</p>`;
+    if(k==='q1') h=call+`<p>Lưu lượng là <b>${fmt(r.Q*1000,2)} l/s</b>. Cột nước đo được H = ${fmt(v.H,3)} m; cộng thêm cột nước vận tốc tới gần (v₀ = ${fmt(r.v0,3)} m/s) được H₀ = ${fmt(r.H0,4)} m. Đập có mặt cắt cong theo Creager–Ofitserov nên lưỡi nước bám sát mặt đập, hệ số m = ${fmt(v.C,3)} cao hơn đập đỉnh rộng (khoảng 0,32–0,385). Nếu bỏ qua v₀ thì chỉ được ${fmt(r.actual_discharge*1000,2)} l/s. Ở chân đập nước đạt độ sâu co hẹp ${fmt(r.hc*100,2)} cm, vận tốc ${fmt(r.vc,2)} m/s.</p>`;
+    if(k==='q2'){const r2=withApproach(v.b,v.H*2,v.C,v.P);h=`<p class="small">Function call: practical_weir_discharge(width=${v.b}, head=${fmt(v.H*2,3)}, m=${v.C}, weir_height=${v.P})</p><p>Q tăng từ ${fmt(r.Q*1000,2)} lên <b>${fmt(r2.Q*1000,2)} l/s</b>, tức gấp ${fmt(r2.Q/r.Q,2)} lần, vì Q tỉ lệ với H₀<sup>1,5</sup> (2<sup>1,5</sup> ≈ 2,83, cộng thêm phần v₀ tăng).</p>${v.H*2>v.Hd?`<p>Lưu ý: H mới = ${fmt(v.H*2,3)} m vượt cột nước thiết kế ${fmt(v.Hd,3)} m, mặt đập có thể xuất hiện áp suất âm, không còn là chế độ không chân không.</p>`:''}`}
+    if(k==='q3') h=call+`<p>${r.w.map(x=>esc(x[1])).join(' ')}</p><p>Công thức và bảng tọa độ là giáo trình tham khảo, chưa được Bộ môn xác nhận cho mô hình của TLU. Kết quả chỉ đáng tin khi so với số đo thực nghiệm; bảng số đo phía trên đang là dữ liệu mẫu.</p>`;
+    h+=`<p class="small">Nguồn: Simulation Engine (mục 4.2), giải thích dựa trên kết quả đã tính, AI không sửa số liệu (mục 6.3).</p>`;
+  }
+  $('#ans').innerHTML=h;
+}
+$('#chips').addEventListener('click',e=>{const k=e.target.dataset.q;if(k)ask(k)});
+
+/* ---------- test suite ---------- */
+const base={b:'0.3',P:'0.2',Hd:'0.1',H:'0.08',hh:'0.04',C:'0.49'};
+const exp1=(()=>{let H0=0.08,Q;for(let i=0;i<200;i++){Q=0.49*0.3*Math.sqrt(19.62)*H0**1.5;H0=0.08+(Q/(0.3*0.28))**2/19.62}return Q})();
+const TESTS=[
+ ['Dữ liệu chuẩn','b=0,3; P=0,2; H=0,08; m=0,49',`Q = ${fmt(exp1*1000,3)} l/s`,()=>{const r=simulate(validate(base).v);return [Math.abs(r.Q-exp1)<1e-12,`Q = ${fmt(r.Q*1000,3)} l/s, sai lệch ${(Math.abs(r.Q-exp1)).toExponential(1)}`]}],
+ ['Quy luật H₀^1,5','H₀ gấp 4 lần','Q gấp 8 lần',()=>{const a=calculateDischarge(0.3,0.02,0.49).actual_discharge,b=calculateDischarge(0.3,0.08,0.49).actual_discharge;return [Math.abs(b/a-8)<1e-9,`Q gấp ${fmt(b/a,4)} lần`]}],
+ ['Biên dưới','H = 0,005 (min)','Hợp lệ',()=>{const v=validate({...base,H:'0.005'});return [v.ok,v.ok?'Hợp lệ':Object.values(v.errs)[0]]}],
+ ['Biên trên','H = 0,25 (max)','Hợp lệ',()=>{const v=validate({...base,H:'0.25'});return [v.ok,v.ok?'Hợp lệ':Object.values(v.errs)[0]]}],
+ ['Nhập chữ','H = "abc"','Từ chối',()=>{const v=validate({...base,H:'abc'});return [!v.ok,v.errs.H||'Chấp nhận']}],
+ ['Bỏ trống','b = ""','Từ chối',()=>{const v=validate({...base,b:''});return [!v.ok,v.errs.b||'Chấp nhận']}],
+ ['Số âm','H = −0,05','Từ chối',()=>{const v=validate({...base,H:'-0.05'});return [!v.ok,v.errs.H||'Chấp nhận']}],
+ ['Ngoài giới hạn','m = 0,9','Từ chối',()=>{const v=validate({...base,C:'0.9'});return [!v.ok,v.errs.C||'Chấp nhận']}],
+ ['Sai đơn vị (cm thay m)','H = 8','Từ chối',()=>{const v=validate({...base,H:'8'});return [!v.ok,v.errs.H||'Chấp nhận']}],
+ ['Hàm gốc với width ≤ 0','Q(b=0, H=0,08, m=0,49)','ValueError',()=>{try{calculateDischarge(0,0.08,0.49);return [false,'Không báo lỗi']}catch(e){return [true,'Báo lỗi: '+e.message]}}],
+ ['Cảnh báo chảy ngập','h_h = 0,25 > P','Cảnh báo',()=>{const r=simulate(validate({...base,hh:'0.25'}).v);return [r.w.some(x=>x[0]==='e'),r.w.some(x=>x[0]==='e')?'Có cảnh báo chảy ngập':'Không cảnh báo']}],
+ ['Cảnh báo chân không','H = 0,15, H_tk = 0,1','Cảnh báo',()=>{const r=simulate(validate({...base,H:'0.15'}).v);const ok=r.w.some(x=>x[1].includes('chân không'));return [ok,ok?'Có cảnh báo áp suất âm':'Không cảnh báo']}],
+ ['Mặt cắt Creager–Ofitserov','H_tk = 0,1; P = 0,2','Đỉnh tại x = 0,03 m, chạm đáy tại y = P',()=>{const p=profile(0.1,0.2);const ok=Math.abs(p[3][0]-0.03)<1e-9&&p[3][1]===0&&Math.abs(p[p.length-1][1]-0.2)<1e-12;return [ok,`đỉnh x = ${fmt(p[3][0],3)} m, điểm cuối y = ${fmt(p[p.length-1][1],3)} m`]}],
+ ['Chạy lặp 1000 lần','cùng đầu vào','Kết quả không đổi',()=>{const a=simulate(validate(base).v).Q;let same=true;for(let i=0;i<1000;i++)if(simulate(validate(base).v).Q!==a)same=false;return [same,same?'Ổn định':'Thay đổi']}]
+];
+let pass=0;
+$('#tests tbody').innerHTML=TESTS.map(([n,i,e,f])=>{let r;try{r=f()}catch(x){r=[false,'Lỗi: '+x.message]}if(r[0])pass++;return `<tr><td>${n}</td><td>${i}</td><td>${e}</td><td>${esc(r[1])}</td><td class="${r[0]?'pass':'fail'}">${r[0]?'Đạt':'Không đạt'}</td></tr>`}).join('');
+$('#tsum').textContent=`${pass}/${TESTS.length} trường hợp đạt. Kết quả kỳ vọng của trường hợp chuẩn được tính độc lập bằng vòng lặp H₀ riêng; bộ chuẩn chính thức cần Research Assistant cung cấp.`;
+
+/* ---------- schedule ---------- */
+const D=(d,m)=>new Date(m===12?2026:2027,m-1,d);
+const T=[
+ ['Giai đoạn 1 · Khảo sát',[['IT01','Audit dự án VR hiện tại',D(9,12),D(10,12)],['IT02','Kiểm tra kính VR',D(9,12),D(10,12)]]],
+ ['Giai đoạn 2 · Kiến trúc',[['IT03','Thiết kế kiến trúc hệ thống',D(11,12),D(15,12)],['IT04','Thiết kế API và luồng dữ liệu',D(11,12),D(15,12)]]],
+ ['Giai đoạn 3 · VR Lab',[['IT05','Tối ưu mô hình 3D',D(16,12),D(20,12)],['IT06','Xây dựng di chuyển VR',D(16,12),D(22,12)],['IT07','Xây dựng Hotspot',D(18,12),D(24,12)],['IT08','Thiết kế giao diện VR',D(18,12),D(24,12)]]],
+ ['Giai đoạn 4 · Simulation',[['IT09','Xây dựng Simulation Engine',D(22,12),D(3,1),1],['IT10','Xây dựng xử lý dữ liệu',D(22,12),D(3,1),1],['IT11','Xây dựng biểu đồ',D(25,12),D(3,1),1]]],
+ ['Giai đoạn 5 · AI Assistant',[['IT12','Kết nối Gemini API',D(22,12),D(28,12)],['IT13','Xây dựng RAG',D(26,12),D(4,1)],['IT14','Xây dựng AI Assistant',D(29,12),D(7,1),1],['IT15','Kết nối AI với Simulation',D(2,1),D(7,1),1]]],
+ ['Giai đoạn 6–7 · Tích hợp, kiểm thử',[['IT16','Tích hợp ba module',D(4,1),D(8,1),1],['IT17','Kiểm thử VR',D(9,1),D(11,1)],['IT18','Kiểm thử Simulation',D(9,1),D(11,1)],['IT19','Kiểm thử AI',D(9,1),D(12,1)],['IT20','Sửa lỗi và tối ưu',D(9,1),D(12,1)]]],
+ ['Giai đoạn 8–9 · Demo, chung kết',[['IT21','Build và đóng gói',D(13,1),D(15,1)],['IT22','Chuẩn bị demo kỹ thuật',D(15,1),D(20,1),1],['IT23','Tổng duyệt kỹ thuật',D(22,1),D(22,1),1],['IT24','Vận hành chung kết',D(23,1),D(23,1),1]]]
+];
+const S=D(9,12),E=new Date(2027,0,24),span=E-S,pc=d=>Math.max(0,Math.min(100,(d-S)/span*100));
+const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const tpos=pc(today),showT=today>=S&&today<=E;
+const ds=d=>`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
+$('#gantt').innerHTML=T.map(([ph,rows])=>`<div class="ph">${ph}</div>`+rows.map(([id,n,a,b,p0])=>{const end=new Date(b.getTime()+864e5);return `<div class="g"><div>${id} · ${n} <span class="small">${ds(a)}–${ds(b)}</span></div><div class="track"><div class="bar ${p0?'p0':''}" style="left:${pc(a)}%;width:${Math.max(1,pc(end)-pc(a))}%"></div>${showT?`<div class="today" style="left:${tpos}%"></div>`:''}</div></div>`}).join('')).join('');
+const DL=[['Technical Audit Report',D(10,12)],['System Architecture',D(15,12)],['API & Data Flow Specification',D(21,12)],['VR Prototype',D(24,12)],['Simulation Prototype',D(3,1)],['AI Assistant Prototype',D(7,1)],['Integrated MVP',D(8,1)],['Stable Demo Build',D(12,1)]];
+let shownNow=false;
+$('#dls').innerHTML=DL.map(([n,d])=>{const diff=Math.round((d-today)/864e5);let c,t;if(diff<0){c='t-late';t=`Đã qua hạn ${-diff} ngày, cần bằng chứng`}else if(!shownNow){shownNow=true;c='t-now';t=diff===0?'Hạn hôm nay':`Mốc kế tiếp, còn ${diff} ngày`}else{c='t-next';t=`còn ${diff} ngày`}return `<div><b>${ds(d)}</b><span>${n}</span><span class="tag ${c}">${t}</span></div>`}).join('');
+$('#dleft').textContent=Math.max(0,Math.round((D(23,1)-today)/864e5));
+
+syncInputs();run();renderMeas();
+
+/* ---------- 3D view ---------- */
+function hydroProfile(v,r){ // sampled bottom/surface/velocity along x (m), x=0 at upstream face
+  const g=9.81,q=r.Q/v.b,pr=profile(v.Hd,v.P),span=pr[pr.length-1][0],xc=0.3*v.Hd;
+  const yAt=x=>{for(let i=1;i<pr.length;i++){if(x<=pr[i][0]){const [x0,y0]=pr[i-1],[x1,y1]=pr[i];return y0+(y1-y0)*(x-x0)/((x1-x0)||1)}}return v.P};
+  const nap=y=>{let h=Math.max(r.hc,0.003);for(let i=0;i<40;i++)h=q/Math.sqrt(2*g*Math.max(r.H0+y-h,1e-6));return Math.min(h,v.H)};
+  const hCrest=nap(0), xs=-Math.max(0.06,2.5*v.H);
+  const tail=Math.max(v.hh,r.hc), Lj=tail>r.hc?Math.max(0.06,6*(tail-r.hc)):0.01;
+  const x0=-0.9,x1=span+Lj+0.9,N=420,pts=[];
+  for(let i=0;i<=N;i++){
+    const x=x0+(x1-x0)*i/N;let bot=0,sur;
+    if(x<xs) sur=v.P+v.H;
+    else if(x<xc){bot=x<0?0:v.P-yAt(x);const t=(x-xs)/(xc-xs),e=(1-Math.cos(Math.PI*t))/2;sur=(v.P+v.H)*(1-e)+(v.P+hCrest)*e}
+    else if(x<=span){const y=yAt(x);bot=v.P-y;sur=bot+nap(y)}
+    else{const t=Math.min(1,(x-span)/Lj),e=(1-Math.cos(Math.PI*t))/2;sur=r.hc+(tail-r.hc)*e}
+    if(v.hh>bot&&x>xc) sur=Math.max(sur,v.hh);
+    pts.push({x,bot,sur,vel:q/Math.max(sur-bot,1e-4)});
+  }
+  return {pts,pr,span,x0,x1,tail};
+}
+{
+  const box=$('#v3'),msg=$('#msg3');
+  let ok=typeof THREE!=='undefined';
+  if(!ok){msg.textContent='Không tải được thư viện 3D (three.js). Kiểm tra kết nối mạng rồi tải lại trang.'}
+  else{
+    msg.remove();
+    let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){ok=false;box.insertAdjacentHTML('beforeend','<div class="msg3">Trình duyệt này không hỗ trợ WebGL nên không hiển thị được 3D.</div>')}
+    if(ok){
+    renderer.setPixelRatio(Math.min(2,devicePixelRatio));box.prepend(renderer.domElement);
+    const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b2a45);scene.fog=new THREE.Fog(0x0b2a45,4,9);
+    const cam=new THREE.PerspectiveCamera(40,1,0.01,50);
+    const ctl=THREE.OrbitControls?new THREE.OrbitControls(cam,renderer.domElement):null;
+    if(ctl){ctl.enableDamping=true;ctl.minDistance=0.3;ctl.maxDistance=6;ctl.maxPolarAngle=Math.PI*0.95}
+    scene.add(new THREE.HemisphereLight(0xdff2ff,0x1a2a38,0.9));
+    const sun=new THREE.DirectionalLight(0xffffff,0.8);sun.position.set(-2,3,2);scene.add(sun);
+    const grp=new THREE.Group();scene.add(grp);
+    const matC=new THREE.MeshStandardMaterial({color:0xb5afa4,roughness:0.85});
+    const matF=new THREE.MeshStandardMaterial({color:0x5d7488,roughness:0.9});
+    const matG=new THREE.MeshPhysicalMaterial({color:0xbfe6ff,transparent:true,opacity:0.12,roughness:0.05,side:THREE.DoubleSide,depthWrite:false});
+    const matW=new THREE.MeshStandardMaterial({color:0x2d8fd5,transparent:true,opacity:0.62,roughness:0.15,metalness:0.05,side:THREE.DoubleSide,depthWrite:false});
+    const matE=new THREE.LineBasicMaterial({color:0x9fd3f5,transparent:true,opacity:0.6});
+    const pMat=new THREE.PointsMaterial({color:0xe8f6ff,size:0.012,transparent:true,opacity:0.9});
+    const NP=1400;const pGeo=new THREE.BufferGeometry();const pPos=new Float32Array(NP*3);pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+    const parts=new THREE.Points(pGeo,pMat);scene.add(parts);
+    const pState=Array.from({length:NP},()=>({x:0,f:Math.random(),z:Math.random()}));
+    function label(txt,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.font='600 44px "Be Vietnam Pro",sans-serif';g.fillStyle='#ffffff';g.textAlign='center';g.fillText(txt,256,62);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));sp.scale.set(0.5,0.094,1);sp.position.set(x,y,z);return sp}
+    let H=null,cx=0,len=1,simT=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const interp=x=>{const p=H.pts,i=Math.max(0,Math.min(p.length-2,Math.floor((x-H.x0)/(H.x1-H.x0)*(p.length-1))));const a=p[i],b=p[i+1],t=(x-a.x)/((b.x-a.x)||1);return {bot:a.bot+(b.bot-a.bot)*t,sur:a.sur+(b.sur-a.sur)*t,vel:a.vel+(b.vel-a.vel)*t}};
+    function build(){
+      if(!cur)return;
+      const {v,r}=cur;H=hydroProfile(v,r);
+      while(grp.children.length){const o=grp.children.pop();o.geometry&&o.geometry.dispose();if(o.material&&o.material.map)o.material.map.dispose()}
+      const b=v.b,z0=-b/2,top=Math.max(v.P+v.H,v.hh)+0.12;len=H.x1-H.x0;cx=(H.x0+H.x1)/2;
+      // floor
+      const fl=new THREE.Mesh(new THREE.BoxGeometry(len+0.1,0.03,b+0.06),matF);fl.position.set(cx,-0.017,0);grp.add(fl);
+      // glass walls
+      for(const s of [-1,1]){const w=new THREE.Mesh(new THREE.PlaneGeometry(len,top),matG);w.position.set(cx,top/2,s*b/2);grp.add(w);
+        const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(len,top,0.001)),matE);e.position.copy(w.position);grp.add(e)}
+      // weir
+      const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(0,v.P-0.126*v.Hd);for(const [x,y] of H.pr)sh.lineTo(x,v.P-y);sh.lineTo(H.span,0);sh.lineTo(0,0);
+      const wg=new THREE.ExtrudeGeometry(sh,{depth:b,bevelEnabled:false,curveSegments:24});wg.translate(0,0,z0);grp.add(new THREE.Mesh(wg,matC));
+      // water body: extrude polygon between bottom and surface
+      const ws=new THREE.Shape();const P=H.pts;ws.moveTo(P[0].x,P[0].bot);for(const p of P)ws.lineTo(p.x,p.sur);for(let i=P.length-1;i>=0;i--)ws.lineTo(P[i].x,P[i].bot);
+      const wwg=new THREE.ExtrudeGeometry(ws,{depth:b*0.996,bevelEnabled:false});wwg.translate(0,0,z0+b*0.002);grp.add(new THREE.Mesh(wwg,matW));
+      grp.add(label('Đập tràn thực dụng',H.span/2,v.P+v.H+0.1,0));
+      grp.add(label('Thượng lưu',H.x0+0.35,v.P+v.H+0.07,0));
+      grp.add(label('Hạ lưu',H.x1-0.35,H.tail+0.07,0));
+      for(const s of pState){s.x=H.x0+Math.random()*len}
+      pMat.size=Math.max(0.006,Math.min(0.018,b*0.04));
+      $('#h3q').textContent=fmt(r.Q*1000,2)+' l/s';
+      if(!build.done){build.done=true;setView('persp')}
+    }
+    function setView(k){
+      if(!H)return;const d=len*1.05,y0=(cur.v.P+cur.v.H)/2;
+      const V={persp:[cx-d*0.42,d*0.36,d*0.58],side:[cx,y0,d*0.8],up:[H.x0-0.4,y0+0.25,0.0001],down:[H.x1+0.4,y0+0.2,0.0001],top:[cx,d*1.2,0.0001]}[k];
+      cam.position.set(...V);if(ctl){ctl.target.set(k==='up'?0.2:k==='down'?H.span:cx,y0*0.8,0);ctl.update()}else cam.lookAt(cx,y0,0);
+      document.querySelectorAll('[data-view]').forEach(bt=>bt.setAttribute('aria-pressed',bt.dataset.view===k))
+    }
+    document.querySelectorAll('[data-view]').forEach(bt=>bt.onclick=()=>setView(bt.dataset.view));
+    const pb=$('#play3');const sp=()=>pb.textContent=playing?'Tạm dừng':'Chạy';sp();pb.onclick=()=>{playing=!playing;sp()};
+    let pend=false;window.__upd3d=()=>{if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;build()})}};
+    function size(){const w=box.clientWidth,h=box.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+    const ro3=new ResizeObserver(size);ro3.observe(box);
+    let vis=true;const io3=new IntersectionObserver(e=>{vis=e[0].isIntersecting});io3.observe(box);
+    let last=performance.now();
+    function tick(now){
+      requestAnimationFrame(tick);const dt=Math.min(0.05,(now-last)/1000);last=now;if(!vis||!H)return;
+      if(playing){const k=+$('#spd3').value*dt;simT+=k;$('#h3t').textContent=fmt(simT,1)+' s';
+        const b=cur.v.b;
+        pState.forEach((s,i)=>{const h=interp(s.x);s.x+=h.vel*k;if(s.x>H.x1){s.x-=len;s.f=Math.random();s.z=Math.random()}
+          const h2=interp(s.x);pPos[i*3]=s.x;pPos[i*3+1]=h2.bot+(h2.sur-h2.bot)*(0.15+0.85*s.f);pPos[i*3+2]=(s.z-0.5)*b*0.94});
+        pGeo.attributes.position.needsUpdate=true}
+      if(ctl)ctl.update();renderer.render(scene,cam);
+    }
+    size();build();requestAnimationFrame(tick);
+    }
+  }
+}
+}
+</script>
+</body>
+</html>
