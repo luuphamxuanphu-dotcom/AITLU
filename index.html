@@ -600,7 +600,7 @@ function hydroProfile(v,r){ // sampled bottom/surface/velocity along x (m), x=0 
     const NP=1400;const pGeo=new THREE.BufferGeometry();const pPos=new Float32Array(NP*3);pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
     const parts=new THREE.Points(pGeo,pMat);scene.add(parts);
     const pState=Array.from({length:NP},()=>({x:0,f:Math.random(),z:Math.random()}));
-    function label(txt,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.font='600 44px "Be Vietnam Pro",sans-serif';g.fillStyle='#ffffff';g.textAlign='center';g.fillText(txt,256,62);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));sp.scale.set(0.5,0.094,1);sp.position.set(x,y,z);return sp}
+    function label(txt,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.font='600 44px "Be Vietnam Pro",sans-serif';g.fillStyle='#ffffff';g.textAlign='center';g.lineJoin='round';g.lineWidth=12;g.strokeStyle='#0b2a45';g.strokeText(txt,256,62);g.fillText(txt,256,62);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));sp.scale.set(0.5,0.094,1);sp.position.set(x,y,z);return sp}
     /* ---------- Sinh viên: 1,65 m, đúng tỉ lệ với máng; gốc tọa độ ở gót chân, mặt hướng +z ---------- */
     const student=makeStudent();scene.add(student.root);
     function makeStudent(){
