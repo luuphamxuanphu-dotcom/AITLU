@@ -141,7 +141,7 @@ footer{background:var(--deep);color:#cfe4f3;font-size:14px}
 <section class="band sim" id="ba-chieu" style="padding-top:0">
   <div class="in">
     <h2>Mô hình 3D theo thời gian thực</h2>
-    <p style="color:#cfe4f3">Máng, đập Creager–Ofitserov và dòng nước dựng theo thông số bạn chọn. Kéo chuột hoặc vuốt để xoay, cuộn hoặc chụm hai ngón để phóng to. Kéo các thanh thông số ngay dưới mô hình để thấy mặt cắt đập, mực nước và dòng chảy thay đổi tức thì. Các hạt nước chạy với vận tốc thật tại từng mặt cắt, v = q/h, nhân với hệ số chậm lại chọn bên dưới.</p>
+    <p style="color:#cfe4f3">Máng, đập Creager–Ofitserov và dòng nước dựng theo thông số bạn chọn. Kéo chuột hoặc vuốt để xoay, cuộn hoặc chụm hai ngón để phóng to. Kéo các thanh thông số ngay dưới mô hình để thấy mặt cắt đập, mực nước và dòng chảy thay đổi tức thì. Các hạt nước chạy với vận tốc thật tại từng mặt cắt, v = q/h, nhân với hệ số chậm lại chọn bên dưới. Bạn sinh viên cao 1,65 m đứng cạnh máng để bạn hình dung kích thước thật.</p>
     <div class="v3" id="v3"><div class="hud"><span><b id="h3q">–</b><br>lưu lượng</span><span style="text-align:right"><b id="h3t">0,0 s</b><br>thời gian mô phỏng</span></div><div class="msg3" id="msg3">Đang tải thư viện 3D…</div></div>
     <div class="k3" id="k3"></div>
     <div class="bar3">
@@ -150,6 +150,8 @@ footer{background:var(--deep);color:#cfe4f3;font-size:14px}
       <button type="button" data-view="up" aria-pressed="false">Từ thượng lưu</button>
       <button type="button" data-view="down" aria-pressed="false">Từ hạ lưu</button>
       <button type="button" data-view="top" aria-pressed="false">Từ trên xuống</button>
+      <button type="button" data-view="student" aria-pressed="false">Sinh viên</button>
+      <button type="button" id="stu3">Ẩn sinh viên</button>
       <button type="button" id="play3">Tạm dừng</button>
       <label for="spd3">Tốc độ <select id="spd3"><option value="0.1">0,1×</option><option value="0.25" selected>0,25×</option><option value="0.5">0,5×</option><option value="1">1× thời gian thật</option></select></label>
     </div>
@@ -599,6 +601,91 @@ function hydroProfile(v,r){ // sampled bottom/surface/velocity along x (m), x=0 
     const parts=new THREE.Points(pGeo,pMat);scene.add(parts);
     const pState=Array.from({length:NP},()=>({x:0,f:Math.random(),z:Math.random()}));
     function label(txt,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.font='600 44px "Be Vietnam Pro",sans-serif';g.fillStyle='#ffffff';g.textAlign='center';g.fillText(txt,256,62);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));sp.scale.set(0.5,0.094,1);sp.position.set(x,y,z);return sp}
+    /* ---------- Sinh viên: 1,65 m, đúng tỉ lệ với máng; gốc tọa độ ở gót chân, mặt hướng +z ---------- */
+    const student=makeStudent();scene.add(student.root);
+    function makeStudent(){
+      const V=(x,y,z)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
+      const mat=(color,roughness=0.8)=>new THREE.MeshStandardMaterial({color,roughness});
+      const skin=mat(0xe3b08c,0.7),shirt=mat(0xf4f7fa),pants=mat(0x24344f),hair=mat(0x1b1613,0.6),shoe=mat(0xe9edf1),sole=mat(0x3a4654),
+        blue=mat(0x1f6fb5),dark=mat(0x15202b,0.5),paper=mat(0xffffff,0.95),board=mat(0x8a5a34),lip=mat(0xb0665a);
+      skin.emissive.setHex(0x4a3022);
+      const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(body);
+      const add=(par,geo,m,x=0,y=0,z=0,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);par.add(o);return o};
+      const ball=new THREE.SphereGeometry(1,28,20);
+      // đoạn chi thuôn nối hai điểm a, b
+      const seg=(ra,rb,m)=>add(body,new THREE.CylinderGeometry(rb,ra,1,18),m);
+      const place=(o,a,b)=>{o.position.addVectors(a,b).multiplyScalar(0.5);const d=b.clone().sub(a);o.scale.y=d.length();o.quaternion.setFromUnitVectors(UP,d.normalize())};
+      const tube=(pts,rad,m,par=body)=>add(par,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),20,rad,8),m);
+      // chân và giày
+      for(const s of [-1,1]){
+        place(seg(0.07,0.06,pants),V(s*0.073,0.9,0),V(s*0.09,0.48,0.008));add(body,ball,pants,s*0.09,0.48,0.008,0.06,0.06,0.06);
+        place(seg(0.06,0.05,pants),V(s*0.09,0.48,0.008),V(s*0.095,0.075,-0.01));
+        add(body,ball,shoe,s*0.1,0.048,0.035,0.046,0.045,0.118);add(body,ball,sole,s*0.1,0.018,0.035,0.05,0.018,0.124);
+      }
+      add(body,ball,pants,0,0.885,0,0.146,0.075,0.094);
+      // thân áo
+      const prof=[[0.001,0.868],[0.156,0.862],[0.153,0.93],[0.15,1.0],[0.15,1.08],[0.166,1.2],[0.176,1.29],[0.168,1.345],[0.13,1.385],[0.07,1.41],[0.048,1.418]].map(a=>new THREE.Vector2(...a));
+      add(body,new THREE.LatheGeometry(new THREE.SplineCurve(prof.slice(1)).getPoints(40),36),shirt,0,0,0,1,1,0.68);
+      const col=add(body,new THREE.TorusGeometry(0.052,0.013,10,28),shirt,0,1.418,0.004);col.rotation.x=Math.PI/2-0.2;
+      add(body,new THREE.CylinderGeometry(0.043,0.048,0.12,20),skin,0,1.44,0);
+      // dây đeo và thẻ sinh viên
+      for(const s of [-1,1])tube([V(s*0.052,1.42,0.03),V(s*0.05,1.35,0.108),V(s*0.022,1.26,0.126),V(0,1.215,0.127)],0.0045,blue);
+      add(body,new THREE.BoxGeometry(0.056,0.076,0.004),paper,0,1.175,0.124);add(body,new THREE.BoxGeometry(0.056,0.018,0.005),blue,0,1.204,0.1245);
+      // ba lô
+      add(body,ball,blue,0,1.17,-0.165,0.135,0.19,0.08);add(body,ball,dark,0,1.09,-0.215,0.09,0.075,0.04);
+      for(const s of [-1,1])tube([V(s*0.1,1.33,-0.12),V(s*0.118,1.402,-0.02),V(s*0.118,1.34,0.098),V(s*0.128,1.2,0.108),V(s*0.155,1.06,0.03),V(s*0.12,1.02,-0.11)],0.012,dark);
+      // đầu, quay quanh cổ
+      head.position.set(0,1.46,0);body.add(head);
+      const hg=new THREE.SphereGeometry(1,36,28),hp0=hg.attributes.position; // thu gọn dần về phía cằm
+      for(let i=0;i<hp0.count;i++){const y=hp0.getY(i);if(y<0){hp0.setX(i,hp0.getX(i)*(1-0.26*y*y));hp0.setZ(i,hp0.getZ(i)*(1-0.06*y*y))}}hg.computeVertexNormals();
+      add(head,hg,skin,0,0.08,0.006,0.075,0.106,0.086);
+      const cap=add(head,new THREE.SphereGeometry(1,32,20,0,Math.PI*2,0,Math.PI*0.56),hair,0,0.098,-0.008,0.084,0.099,0.094);cap.rotation.x=-0.42;
+      for(const [x,y,z,a,b2] of [[-0.045,0.153,0.062,0.03,0.4],[-0.012,0.158,0.072,0.034,0.25],[0.028,0.157,0.068,0.036,-0.3],[0.055,0.147,0.05,0.026,-0.5]])add(head,ball,hair,x,y,z,a,0.019,0.02).rotation.z=b2;
+      for(const s of [-1,1]){
+        add(head,ball,skin,s*0.076,0.078,0,0.012,0.024,0.016);
+        add(head,ball,paper,s*0.029,0.088,0.077,0.0135,0.0085,0.008);add(head,ball,dark,s*0.029,0.088,0.0825,0.0066,0.0075,0.0045);
+        add(head,ball,hair,s*0.03,0.109,0.08,0.016,0.003,0.005).rotation.z=-s*0.12;
+        const g=add(head,new THREE.TorusGeometry(0.021,0.0019,8,28),dark,s*0.029,0.087,0.093);g.scale.y=0.85;
+        place(add(head,new THREE.CylinderGeometry(0.0018,0.0018,1,6),dark),V(s*0.05,0.09,0.091),V(s*0.078,0.09,0));
+      }
+      place(add(head,new THREE.CylinderGeometry(0.0018,0.0018,1,6),dark),V(-0.009,0.09,0.094),V(0.009,0.09,0.094));
+      add(head,ball,skin,0,0.066,0.092,0.0095,0.013,0.012);
+      const mo=add(head,new THREE.TorusGeometry(0.018,0.0026,8,20,Math.PI*0.8),lip,0,0.047,0.0865);mo.rotation.z=Math.PI*1.1;
+      // bảng ghi và bút
+      const clip=new THREE.Group();clip.position.set(0.02,1.1,0.29);clip.rotation.x=-0.55;body.add(clip);
+      add(clip,new THREE.BoxGeometry(0.2,0.008,0.27),board);add(clip,new THREE.BoxGeometry(0.18,0.002,0.235),paper,0,0.006,-0.008);add(clip,new THREE.BoxGeometry(0.07,0.012,0.02),dark,0,0.008,0.122);
+      for(let i=0;i<5;i++)add(clip,new THREE.BoxGeometry(i%2?0.1:0.135,0.0008,0.003),blue,i%2?0.0175:0,0.0075,0.08-i*0.026);
+      // tay: giải khuỷu tay từ vị trí vai và bàn tay
+      const L1=0.27,L2=0.25;
+      function arm(s){
+        const sh=V(s*0.178,1.335,0),el=V(0,0,0),up=seg(0.052,0.049,shirt),sk=seg(0.036,0.034,skin),fo=seg(0.034,0.024,skin),joint=add(body,ball,skin,0,0,0,0.035,0.035,0.035),hand=add(body,ball,skin,0,0,0,0.03,0.022,0.042);
+        add(body,ball,shirt,sh.x-s*0.004,sh.y-0.004,sh.z,0.0525,0.0525,0.0525);
+        return {hand,to(h){
+          const d=h.clone().sub(sh),D=Math.min(d.length(),L1+L2-0.002);d.normalize();const a=(L1*L1-L2*L2+D*D)/(2*D),k=Math.sqrt(Math.max(0,L1*L1-a*a));
+          const pole=V(s*0.5,-1,-0.35);pole.addScaledVector(d,-pole.dot(d)).normalize();
+          el.copy(sh).addScaledVector(d,a).addScaledVector(pole,k);const mid=sh.clone().lerp(el,0.62),end=sh.clone().addScaledVector(d,D);
+          place(up,sh,mid);place(sk,mid,el);joint.position.copy(el);place(fo,el,end);
+          const dir=end.clone().sub(el).normalize();hand.position.copy(end).addScaledVector(dir,0.022);hand.quaternion.setFromUnitVectors(V(0,0,1),dir);
+        }};
+      }
+      const left=arm(1),right=arm(-1);left.to(V(0.12,1.085,0.225));
+      const finger=add(right.hand,new THREE.CylinderGeometry(0.0075,0.0085,0.06,10),skin);finger.rotation.x=Math.PI/2;finger.scale.set(1/0.03,1/0.042,1/0.022);finger.position.set(0,0.1,1.45);
+      const pen=add(body,new THREE.CylinderGeometry(0.004,0.003,0.12,8),blue);
+      const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+      // chu kỳ 12 s: ghi chép, rồi ngẩng lên chỉ vào đập tràn
+      function pose(t){
+        const c=t%12,k=ease((c-6.5)/0.9)*(1-ease((c-10.6)/0.9)),w=1-k;
+        const wr=V(-0.035+0.028*Math.sin(t*1.7)+0.004*Math.sin(t*13),1.155+0.004*Math.sin(t*11),0.215),pt=V(-0.36,1.25,0.38);
+        const h=wr.lerp(pt,k);h.y+=0.06*Math.sin(Math.PI*k);right.to(h);
+        finger.visible=k>0.5;pen.visible=k<=0.5;const hp=right.hand.position;place(pen,V(hp.x+0.03,hp.y-0.028,hp.z+0.035),V(hp.x-0.012,hp.y+0.07,hp.z-0.01));pen.scale.y=1;
+        head.rotation.set(0.34*w+0.12*k,-0.6*k+0.05*Math.sin(t*0.7)*w,0);
+        body.rotation.z=0.006*Math.sin(t*0.9);body.position.y=0.002*Math.sin(t*1.6);
+      }
+      pose(0);
+      return {root,pose};
+    }
+    const matS=new THREE.MeshStandardMaterial({color:0x7f93a5,roughness:0.5,metalness:0.3}),matR=new THREE.MeshStandardMaterial({color:0x16405f,roughness:0.95});
+    let stuT=0,floorY=-0.8;
     let H=null,cx=0,len=1,simT=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
     const interp=x=>{const p=H.pts,i=Math.max(0,Math.min(p.length-2,Math.floor((x-H.x0)/(H.x1-H.x0)*(p.length-1))));const a=p[i],b=p[i+1],t=(x-a.x)/((b.x-a.x)||1);return {bot:a.bot+(b.bot-a.bot)*t,sur:a.sur+(b.sur-a.sur)*t,vel:a.vel+(b.vel-a.vel)*t}};
     function build(){
@@ -608,6 +695,13 @@ function hydroProfile(v,r){ // sampled bottom/surface/velocity along x (m), x=0 
       const b=v.b,z0=-b/2,top=Math.max(v.P+v.H,v.hh)+0.12;len=H.x1-H.x0;cx=(H.x0+H.x1)/2;
       // floor
       const fl=new THREE.Mesh(new THREE.BoxGeometry(len+0.1,0.03,b+0.06),matF);fl.position.set(cx,-0.017,0);grp.add(fl);
+      // nền phòng, chân máng và chỗ đứng của sinh viên; mép máng giữ ở khoảng 1,2 m để sinh viên nhìn được vào trong
+      floorY=-Math.max(0.45,Math.min(0.8,1.2-top));
+      const rm=new THREE.Mesh(new THREE.CircleGeometry(len*0.95,64),matR);rm.rotation.x=-Math.PI/2;rm.position.set(cx,floorY,0);grp.add(rm);
+      const lh=-floorY-0.03;for(const x of [H.x0+0.12,cx,H.x1-0.12]){
+        for(const s of [-1,1]){const lg=new THREE.Mesh(new THREE.BoxGeometry(0.035,lh,0.035),matS);lg.position.set(x,floorY+lh/2,s*b*0.42);grp.add(lg)}
+        const br=new THREE.Mesh(new THREE.BoxGeometry(0.025,0.025,b*0.84),matS);br.position.set(x,floorY+0.15,0);grp.add(br)}
+      student.root.position.set(H.span+0.5,floorY,-b/2-0.48);student.root.rotation.y=-0.4;
       // glass walls
       for(const s of [-1,1]){const w=new THREE.Mesh(new THREE.PlaneGeometry(len,top),matG);w.position.set(cx,top/2,s*b/2);grp.add(w);
         const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(len,top,0.001)),matE);e.position.copy(w.position);grp.add(e)}
@@ -627,12 +721,13 @@ function hydroProfile(v,r){ // sampled bottom/surface/velocity along x (m), x=0 
     }
     function setView(k){
       if(!H)return;const d=len*1.05,y0=(cur.v.P+cur.v.H)/2;
-      const V={persp:[cx-d*0.42,d*0.36,d*0.58],side:[cx,y0,d*0.8],up:[H.x0-0.4,y0+0.25,0.0001],down:[H.x1+0.4,y0+0.2,0.0001],top:[cx,d*1.2,0.0001]}[k];
-      cam.position.set(...V);if(ctl){ctl.target.set(k==='up'?0.2:k==='down'?H.span:cx,y0*0.8,0);ctl.update()}else cam.lookAt(cx,y0,0);
+      const V={persp:[cx-d*0.44,d*0.4,d*0.76],side:[cx,y0,d*0.8],up:[H.x0-0.8,y0+0.4,0.0001],down:[H.x1+1,y0+0.45,0.0001],top:[cx,d*1.2,0.0001],student:[H.span-0.35,floorY+1.7,1.4]}[k];
+      cam.position.set(...V);if(ctl){if(k==='student')ctl.target.set(H.span+0.3,floorY+1.15,-0.3);else ctl.target.set(k==='up'?0.2:k==='down'?H.span:cx,y0*0.8+(k==='persp'?0.12:k==='up'||k==='down'?0.16:0),0);ctl.update()}else cam.lookAt(cx,y0,0);
       document.querySelectorAll('[data-view]').forEach(bt=>bt.setAttribute('aria-pressed',bt.dataset.view===k))
     }
     document.querySelectorAll('[data-view]').forEach(bt=>bt.onclick=()=>setView(bt.dataset.view));
     const pb=$('#play3');const sp=()=>pb.textContent=playing?'Tạm dừng':'Chạy';sp();pb.onclick=()=>{playing=!playing;sp()};
+    const sb=$('#stu3');sb.onclick=()=>{student.root.visible=!student.root.visible;sb.textContent=student.root.visible?'Ẩn sinh viên':'Hiện sinh viên'};
     let pend=false;window.__upd3d=()=>{if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;build()})}};
     function size(){const w=box.clientWidth,h=box.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
     const ro3=new ResizeObserver(size);ro3.observe(box);
@@ -640,7 +735,7 @@ function hydroProfile(v,r){ // sampled bottom/surface/velocity along x (m), x=0 
     let last=performance.now();
     function tick(now){
       requestAnimationFrame(tick);const dt=Math.min(0.05,(now-last)/1000);last=now;if(!vis||!H)return;
-      if(playing){const k=+$('#spd3').value*dt;simT+=k;$('#h3t').textContent=fmt(simT,1)+' s';
+      if(playing){stuT+=dt;student.pose(stuT);const k=+$('#spd3').value*dt;simT+=k;$('#h3t').textContent=fmt(simT,1)+' s';
         const b=cur.v.b;
         pState.forEach((s,i)=>{const h=interp(s.x);s.x+=h.vel*k;if(s.x>H.x1){s.x-=len;s.f=Math.random();s.z=Math.random()}
           const h2=interp(s.x);pPos[i*3]=s.x;pPos[i*3+1]=h2.bot+(h2.sur-h2.bot)*(0.15+0.85*s.f);pPos[i*3+2]=(s.z-0.5)*b*0.94});

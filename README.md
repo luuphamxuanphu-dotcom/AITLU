@@ -42,7 +42,7 @@ Q = m · b · √(2g) · H0^1.5        với  H0 = H + v0² / (2g)
 
 ## 3. Nội dung website
 
-1. **Mô hình 3D thời gian thực**: máng, đập và dòng nước chuyển động. Có các góc nhìn Phối cảnh, Mặt bên, Từ thượng lưu, Từ hạ lưu, Từ trên xuống; nút tạm dừng và chỉnh tốc độ dòng chảy.
+1. **Mô hình 3D thời gian thực**: máng, đập và dòng nước chuyển động. Có các góc nhìn Phối cảnh, Mặt bên, Từ thượng lưu, Từ hạ lưu, Từ trên xuống, Sinh viên; nhân vật sinh viên cao 1,65 m đứng cạnh máng, ghi chép và chỉ vào đập (có nút ẩn/hiện); nút tạm dừng và chỉnh tốc độ dòng chảy.
 2. **Thông số đầu vào**: thanh trượt cho chiều rộng máng `b`, chiều cao đập `P`, cột nước thiết kế `H_tk`, cột nước thượng lưu `H`, mực nước hạ lưu `h_h`, hệ số lưu lượng `m`. Dữ liệu sai phạm vi được cảnh báo ngay.
 3. **Biểu đồ Q – H**: đường lý thuyết (Q tăng theo H0 mũ 1,5) và các điểm đo.
 4. **Bảng số đo**: ghi điểm hiện tại vào bảng, xóa bảng, hiệu chỉnh hệ số theo số đo.
